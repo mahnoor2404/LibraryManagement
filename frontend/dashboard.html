@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Dashboard — Haven Knowledge Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { display: ['Cormorant Garamond', 'serif'], body: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        sage: { 50: '#f2f7f4', 100: '#e0ede6', 200: '#c1dbc9', 300: '#96c2a5', 400: '#65a37d', 500: '#438860', 600: '#326e4b', 700: '#27573b', 800: '#1e4530', 900: '#162f21', 950: '#0d1e14' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Nunito', sans-serif; }
+        .display { font-family: 'Cormorant Garamond', serif; }
+        body { background: linear-gradient(160deg, #f2f7f4 0%, #e0ede6 40%, #f2f7f4 70%, #eaf2ed 100%); min-height: 100vh; }
+        .dark body { background: linear-gradient(160deg, #0d1e14 0%, #162f21 40%, #0d1e14 70%, #162f21 100%); }
+        .sidebar { background: #1e4530; border-right: 1px solid rgba(255,255,255,0.07); }
+        .dark .sidebar { background: #0d1e14; }
+        .card { background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.9); border-radius: 1.25rem; box-shadow: 0 2px 20px rgba(67,136,96,0.08); }
+        .dark .card { background: rgba(22,47,33,0.8); border-color: rgba(101,163,125,0.15); }
+        .stat-icon { border-radius: 1rem; display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; flex-shrink: 0; }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.5s ease forwards; }
+
+        /* Sidebar - Full height on mobile */
+        .sidebar {
+            position: fixed;
+            inset: 0;
+            left: 0;
+            width: 280px;
+            z-index: 50;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        
+        @media (min-width: 1024px) {
+            .sidebar {
+                transform: translateX(0) !important;
+                width: 16rem;
+                height: 100vh;
+                overflow-y: auto;
+            }
+            .main-wrap { margin-left: 16rem; }
+            .mobile-header { display: none !important; }
+            .mobile-fab { display: none !important; }
+            .sidebar-overlay { display: none !important; }
+        }
+        
+        @media (max-width: 1023px) {
+            .sidebar.open { transform: translateX(0); }
+            .main-wrap { margin-left: 0; width: 100%; }
+            .desktop-header { display: none !important; }
+        }
+        
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 45;
+        }
+        .sidebar-overlay.active { display: block; }
+        
+        .mobile-header {
+            background: rgba(242,247,244,0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(193,219,201,0.5);
+            padding: 0.75rem 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+        .dark .mobile-header { background: rgba(13,30,20,0.95); }
+        
+        .mobile-fab {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 100;
+            background: linear-gradient(135deg, #438860, #27573b);
+            color: white;
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(67,136,96,0.4);
+            border: none;
+            cursor: pointer;
+        }
+        
+        /* Horizontal scroll for tables */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .table-container table {
+            min-width: 500px;
+        }
+        
+        /* Stats grid responsive */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+        
+        @media (max-width: 1023px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+        }
+        
+        @media (max-width: 639px) {
+            .stats-grid {
+                gap: 0.5rem;
+            }
+            .stat-icon {
+                width: 2.5rem;
+                height: 2.5rem;
+            }
+            .stat-icon svg {
+                width: 1.25rem;
+                height: 1.25rem;
+            }
+        }
+        
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 640px) { input, select, textarea { font-size: 0.875rem !important; } }
+    </style>
+</head>
+<body class="transition-colors duration-500">
+    <!-- Mobile FAB -->
+    <button class="mobile-fab" onclick="toggleSidebar()" id="mobileMenuBtn">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSidebar()" class="w-10 h-10 rounded-full flex items-center justify-center" style="background:rgba(67,136,96,0.15);">
+                    <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div>
+                    <h1 class="display text-xl font-semibold" style="color:#27573b">Dashboard</h1>
+                    <p class="text-xs" style="color:#65a37d" id="mobileDateDisplay"></p>
+                </div>
+            </div>
+            <button onclick="toggleDark()" class="w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(67,136,96,0.15);">
+                <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex">
+        <!-- Sidebar - Full height -->
+        <aside class="sidebar" id="sidebar">
+            <div class="px-6 py-6 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-md flex-shrink-0" style="background:linear-gradient(135deg,#438860,#27573b)">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <div>
+                        <p class="display text-base font-semibold text-white">Haven Knowledge</p>
+                        <p class="text-xs" style="color:#96c2a5">Library</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="px-4 py-5 space-y-1">
+                <a href="dashboard.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-md" style="background:#438860">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+                <a href="books.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Books
+                </a>
+                <a href="members.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Members
+                </a>
+                <a href="issue-return.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    Issue/Return
+                </a>
+            </nav>
+            <div class="px-4 py-4 border-t border-white/10 absolute bottom-0 w-full">
+                <button onclick="showLogoutModal()" class="flex items-center gap-2 w-full px-4 py-2.5 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrap flex-1 min-h-screen">
+            <!-- Desktop Header -->
+            <header class="desktop-header sticky top-0 z-20 px-8 py-4 flex items-center justify-between" style="background:rgba(242,247,244,0.85); backdrop-filter:blur(16px); border-bottom:1px solid rgba(193,219,201,0.5);">
+                <div>
+                    <h1 class="display text-2xl font-semibold" style="color:#27573b">Dashboard</h1>
+                    <p class="text-xs mt-1" style="color:#65a37d" id="dateDisplay"></p>
+                </div>
+                <button onclick="toggleDark()" class="w-9 h-9 rounded-full flex items-center justify-center shadow-sm hover:scale-110 transition-all" style="background:rgba(67,136,96,0.15)">
+                    <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+            </header>
+
+            <main class="p-4 sm:p-6 lg:p-8 space-y-5 pb-24 lg:pb-8">
+                <!-- Stats -->
+                <div class="stats-grid fade-up">
+                    <div class="card p-4 flex items-center gap-3">
+                        <div class="stat-icon" style="background:linear-gradient(135deg,#e0ede6,#c1dbc9)">
+                            <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statBooks">0</p>
+                            <p class="text-xs" style="color:#65a37d">Total Books</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 flex items-center gap-3">
+                        <div class="stat-icon" style="background:linear-gradient(135deg,#e0ede6,#c1dbc9)">
+                            <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statMembers">0</p>
+                            <p class="text-xs" style="color:#65a37d">Members</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 flex items-center gap-3">
+                        <div class="stat-icon" style="background:linear-gradient(135deg,#e0ede6,#c1dbc9)">
+                            <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statIssued">0</p>
+                            <p class="text-xs" style="color:#65a37d">Books Issued</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 flex items-center gap-3">
+                        <div class="stat-icon" style="background:linear-gradient(135deg,#ffedd5,#fed7aa)">
+                            <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statOverdue">0</p>
+                            <p class="text-xs" style="color:#65a37d">Overdue</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="card p-4 sm:p-6 fade-up">
+                    <h3 class="display text-lg font-semibold mb-4" style="color:#326e4b">Currently Issued Books</h3>
+                    <div class="table-container">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-xs font-bold uppercase" style="color:#65a37d">
+                                    <th class="pb-3 pr-4">Member</th>
+                                    <th class="pb-3 pr-4">Book</th>
+                                    <th class="pb-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTable" style="color:#27573b"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div id="logoutModal" class="hidden fixed inset-0 bg-black/25 backdrop-blur-sm flex items-end sm:items-center justify-center z-[100] p-4">
+        <div class="bg-white dark:bg-sage-900 w-full sm:max-w-md sm:mx-4 sm:rounded-3xl rounded-t-3xl shadow-2xl" style="border:1.5px solid rgba(193,219,201,0.6)">
+            <div class="px-6 py-6 text-center">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background:#e0ede6">
+                    <svg class="w-8 h-8" style="color:#326e4b" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </div>
+                <h3 class="display text-xl font-semibold mb-2" style="color:#27573b">Confirm Logout</h3>
+                <p class="text-sm mb-6" style="color:#65a37d">Are you sure you want to log out?</p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="hideLogoutModal()" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold" style="border:1.5px solid #c1dbc9; color:#326e4b">Cancel</button>
+                    <button onclick="logout()" class="flex-1 py-2.5 rounded-2xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#e11d48,#9f1239)">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar functions
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const btn = document.getElementById('mobileMenuBtn');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+            
+            if (sidebar.classList.contains('open')) {
+                btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+            } else {
+                btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>';
+            }
+        }
+
+        function closeSidebar() {
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        }
+
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        });
+
+        // Dark mode
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+        function toggleDark() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // Date
+        const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('dateDisplay').textContent = today;
+        document.getElementById('mobileDateDisplay').textContent = today;
+
+        // Logout
+        function showLogoutModal() { document.getElementById('logoutModal').classList.remove('hidden'); }
+        function hideLogoutModal() { document.getElementById('logoutModal').classList.add('hidden'); }
+        function logout() { window.location.href = 'index.html'; }
+
+        // Load dashboard
+        async function loadDashboard() {
+            try {
+                const [booksRes, membersRes, issuesRes] = await Promise.all([
+                    fetch('/api/books'),
+                    fetch('/api/members'),
+                    fetch('/api/issues')
+                ]);
+
+                const books = await booksRes.json();
+                const members = await membersRes.json();
+                const issues = await issuesRes.json();
+
+                const activeIssues = issues.data.filter(i => !i.returned);
+
+                document.getElementById('statBooks').textContent = books.data.length;
+                document.getElementById('statMembers').textContent = members.data.length;
+                document.getElementById('statIssued').textContent = activeIssues.length;
+                document.getElementById('statOverdue').textContent = '0';
+
+                const tbody = document.getElementById('recentTable');
+                if (!activeIssues.length) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="py-8 text-center italic" style="color:#96c2a5">No books currently issued</td></tr>';
+                } else {
+                    tbody.innerHTML = activeIssues.slice(-5).reverse().map(i => {
+                        return `<tr class="border-t" style="border-color:rgba(193,219,201,0.3)">
+                            <td class="py-3 pr-4 text-xs sm:text-sm font-medium">${i.memberName}</td>
+                            <td class="py-3 pr-4 text-xs sm:text-sm" style="color:#438860">${i.bookTitle}</td>
+                            <td class="py-3"><span class="px-2 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">Issued</span></td>
+                        </tr>`;
+                    }).join('');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

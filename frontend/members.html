@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Members — Haven Knowledge Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { display: ['Cormorant Garamond', 'serif'], body: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        sage: { 50: '#f2f7f4', 100: '#e0ede6', 200: '#c1dbc9', 300: '#96c2a5', 400: '#65a37d', 500: '#438860', 600: '#326e4b', 700: '#27573b', 800: '#1e4530', 900: '#162f21', 950: '#0d1e14' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Nunito', sans-serif; }
+        .display { font-family: 'Cormorant Garamond', serif; }
+        body { background: linear-gradient(160deg, #f2f7f4 0%, #e0ede6 40%, #f2f7f4 70%, #eaf2ed 100%); min-height: 100vh; }
+        .dark body { background: linear-gradient(160deg, #0d1e14 0%, #162f21 40%, #0d1e14 70%, #162f21 100%); }
+        .sidebar { background: #1e4530; border-right: 1px solid rgba(255,255,255,0.07); }
+        .dark .sidebar { background: #0d1e14; }
+        .card { background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.9); border-radius: 1.25rem; }
+        .dark .card { background: rgba(22,47,33,0.8); border-color: rgba(101,163,125,0.15); }
+        .input-f { width:100%; padding:0.7rem 1rem; border-radius:0.75rem; border:1.5px solid #c1dbc9; background:rgba(255,255,255,0.6); color:#1e4530; outline:none; transition:all .2s; font-size:16px; }
+        .input-f:focus { border-color:#438860; box-shadow:0 0 0 3px rgba(67,136,96,0.18); background:#fff; }
+        .dark .input-f { background:rgba(30,69,48,0.6); border-color:#27573b; color:#e0ede6; }
+        .btn-primary { background: linear-gradient(135deg, #438860, #27573b); color: white; font-weight: 700; padding: 0.6rem 1.2rem; border-radius: 0.75rem; transition: all 0.2s; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(67,136,96,0.4); }
+        .btn-edit { padding:0.35rem 0.8rem; border-radius:0.6rem; font-size:0.75rem; font-weight:700; color:#326e4b; background:#e0ede6; border:none; cursor:pointer; }
+        .btn-edit:hover { background:#c1dbc9; }
+        .btn-del { padding:0.35rem 0.8rem; border-radius:0.6rem; font-size:0.75rem; font-weight:700; color:#e11d48; background:#ffe4eb; border:none; cursor:pointer; }
+        .btn-del:hover { background:#ffc2d1; }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.4s ease forwards; }
+
+        /* Sidebar - Full height on mobile */
+        .sidebar {
+            position: fixed;
+            inset: 0;
+            left: 0;
+            width: 280px;
+            z-index: 50;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        
+        @media (min-width: 1024px) {
+            .sidebar {
+                transform: translateX(0) !important;
+                width: 16rem;
+                height: 100vh;
+                overflow-y: auto;
+            }
+            .main-wrap { margin-left: 16rem; }
+            .mobile-header { display: none !important; }
+            .mobile-fab { display: none !important; }
+            .sidebar-overlay { display: none !important; }
+        }
+        
+        @media (max-width: 1023px) {
+            .sidebar.open { transform: translateX(0); }
+            .main-wrap { margin-left: 0; width: 100%; }
+            .desktop-header { display: none !important; }
+        }
+        
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 45;
+        }
+        .sidebar-overlay.active { display: block; }
+        
+        /* Mobile Header - Fixed layout */
+        .mobile-header {
+            background: rgba(242,247,244,0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(193,219,201,0.5);
+            padding: 0.75rem 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .dark .mobile-header { background: rgba(13,30,20,0.95); }
+        
+        .mobile-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+        
+        .mobile-header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .mobile-fab {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 100;
+            background: linear-gradient(135deg, #438860, #27573b);
+            color: white;
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(67,136,96,0.4);
+            border: none;
+            cursor: pointer;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .table-container table {
+            min-width: 750px; /* Reduced since email column removed */
+        }
+        
+        /* Mobile Add Button */
+        .mobile-add-btn {
+            background: linear-gradient(135deg, #438860, #27573b);
+            color: white;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 0.875rem;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(67,136,96,0.3);
+        }
+        
+        .mobile-add-btn svg {
+            width: 1rem;
+            height: 1rem;
+        }
+        
+        /* Theme toggle button */
+        .theme-toggle {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(67,136,96,0.15);
+            border: none;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 1023px) {
+            main {
+                padding-bottom: 5rem !important;
+            }
+        }
+        
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 640px) { input, select, textarea { font-size: 0.875rem !important; } }
+        
+        /* Validation styles */
+        .input-error {
+            border-color: #e11d48 !important;
+            background-color: #fff1f2 !important;
+        }
+        .error-message {
+            color: #e11d48;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        /* Modal Scroll Fix - Prevents background scrolling */
+        body.modal-open {
+            overflow: hidden !important;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 1rem 1rem;
+            animation: fadeIn 0.2s ease;
+            overflow-y: auto;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @media (min-width: 640px) {
+            .modal-overlay {
+                align-items: flex-start;
+                padding: 2rem 1rem;
+            }
+        }
+        
+        .modal-container {
+            background: white;
+            width: 100%;
+            max-width: 32rem;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+            border: 1.5px solid rgba(193,219,201,0.6);
+            transform: translateY(0);
+            animation: slideDown 0.3s ease;
+            margin: 0.5rem auto;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @media (min-width: 640px) {
+            .modal-container {
+                margin: 1rem auto;
+                animation: fadeScale 0.3s ease;
+            }
+            
+            @keyframes fadeScale {
+                from { opacity: 0; transform: scale(0.95); }
+                to { opacity: 1; transform: scale(1); }
+            }
+        }
+        
+        .dark .modal-container {
+            background: #162f21;
+        }
+        
+        .modal-header {
+            flex-shrink: 0;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(193,219,201,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: inherit;
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+        }
+        
+        .dark .modal-header {
+            border-bottom-color: rgba(101,163,125,0.2);
+        }
+        
+        .modal-content {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 1.5rem;
+            -webkit-overflow-scrolling: touch;
+            max-height: calc(80vh - 130px);
+        }
+        
+        .modal-footer {
+            flex-shrink: 0;
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid rgba(193,219,201,0.3);
+            display: flex;
+            gap: 0.75rem;
+            background: inherit;
+            border-bottom-left-radius: 1.5rem;
+            border-bottom-right-radius: 1.5rem;
+        }
+        
+        .dark .modal-footer {
+            border-top-color: rgba(101,163,125,0.2);
+        }
+        
+        .modal-close {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f2f7f4;
+            color: #65a37d;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .modal-close:hover {
+            background: #e0ede6;
+            transform: scale(1.1);
+        }
+        
+        /* Custom scrollbar for modal content */
+        .modal-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .modal-content::-webkit-scrollbar-track {
+            background: #e0ede6;
+            border-radius: 10px;
+        }
+        
+        .modal-content::-webkit-scrollbar-thumb {
+            background: #438860;
+            border-radius: 10px;
+        }
+        
+        .modal-content::-webkit-scrollbar-thumb:hover {
+            background: #27573b;
+        }
+        
+        /* For Firefox */
+        .modal-content {
+            scrollbar-width: thin;
+            scrollbar-color: #438860 #e0ede6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile FAB (Menu) - Only visible on mobile -->
+    <button class="mobile-fab" onclick="toggleSidebar()" id="mobileMenuBtn">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Mobile Header - Contains theme toggle AND add button -->
+    <div class="mobile-header">
+        <div class="mobile-header-left">
+            <button onclick="toggleSidebar()" class="w-10 h-10 rounded-full flex items-center justify-center" style="background:rgba(67,136,96,0.15);">
+                <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <h1 class="display text-xl font-semibold truncate" style="color:#27573b">Member Management</h1>
+        </div>
+        <div class="mobile-header-right">
+            <!-- Add Member Button -->
+            <button class="mobile-add-btn" onclick="openAddMemberModal()">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                </svg>
+                <span>Add</span>
+            </button>
+            <!-- Theme Toggle -->
+            <button onclick="toggleDark()" class="theme-toggle">
+                <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex">
+        <!-- Sidebar - Full height -->
+        <aside class="sidebar" id="sidebar">
+            <div class="px-6 py-6 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-md flex-shrink-0" style="background:linear-gradient(135deg,#438860,#27573b)">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <div><p class="display text-base font-semibold text-white">Haven Knowledge</p><p class="text-xs" style="color:#96c2a5">Library</p></div>
+                </div>
+            </div>
+            <nav class="px-4 py-5 space-y-1">
+                <a href="dashboard.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+                <a href="books.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Books
+                </a>
+                <a href="members.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-md" style="background:#438860">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Members
+                </a>
+                <a href="issue-return.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    Issue/Return
+                </a>
+            </nav>
+            <div class="px-4 py-4 border-t border-white/10 absolute bottom-0 w-full">
+                <button onclick="showLogoutModal()" class="flex items-center gap-2 w-full px-4 py-2.5 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrap flex-1 min-h-screen">
+            <!-- Desktop Header -->
+            <header class="desktop-header sticky top-0 z-20 px-8 py-4 flex items-center justify-between" style="background:rgba(242,247,244,0.85); backdrop-filter:blur(16px); border-bottom:1px solid rgba(193,219,201,0.5);">
+                <h1 class="display text-2xl font-semibold" style="color:#27573b">Member Management</h1>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleDark()" class="w-9 h-9 rounded-full flex items-center justify-center shadow-sm hover:scale-110 transition-all" style="background:rgba(67,136,96,0.15)">
+                        <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    </button>
+                    <button onclick="openAddMemberModal()" class="btn-primary flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Add Member
+                    </button>
+                </div>
+            </header>
+
+            <main class="p-4 sm:p-6 lg:p-8 space-y-5 pb-28 lg:pb-8">
+                <div id="alertBox" class="hidden px-5 py-3 rounded-2xl text-sm font-semibold fade-up"></div>
+
+                <!-- Search -->
+                <div class="card p-4 fade-up">
+                    <div class="relative">
+                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" style="color:#96c2a5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="searchInput" placeholder="Search by name, ID, or phone..." onkeyup="filterMembers()" class="input-f pl-9">
+                    </div>
+                </div>
+
+                <!-- Members Table with horizontal scroll -->
+                <div class="card overflow-hidden fade-up">
+                    <div class="table-container">
+                        <table class="w-full text-sm">
+                            <thead style="background:rgba(224,237,230,0.5)">
+                                <tr>
+                                    <th class="px-4 py-4 text-left text-xs font-bold uppercase" style="color:#65a37d">ID</th>
+                                    <th class="px-4 py-4 text-left text-xs font-bold uppercase" style="color:#65a37d">Name</th>
+                                    <th class="px-4 py-4 text-left text-xs font-bold uppercase" style="color:#65a37d">Department</th>
+                                    <th class="px-4 py-4 text-left text-xs font-bold uppercase" style="color:#65a37d">Phone</th>
+                                    <th class="px-4 py-4 text-left text-xs font-bold uppercase" style="color:#65a37d">Issued</th>
+                                    <th class="px-4 py-4 text-right text-xs font-bold uppercase" style="color:#65a37d">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="membersTable" class="divide-y divide-sage-50"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyState" class="hidden py-16 text-center">
+                        <p class="text-4xl mb-3">👥</p>
+                        <p class="text-sm italic" style="color:#96c2a5">No members found</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add/Edit Member Modal - Email Field Removed & Positioned Higher -->
+    <div id="memberModal" class="modal-overlay" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="modalTitle" class="display text-xl font-semibold" style="color:#326e4b">Add New Member</h3>
+                <button onclick="hideModal('memberModal')" class="modal-close">✕</button>
+            </div>
+            <form id="memberForm" style="display: flex; flex-direction: column; height: 100%;">
+                <div class="modal-content">
+                    <input type="hidden" id="editIndex" value="-1">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Member ID *</label>
+                            <input type="number" id="memberId" class="input-f" inputmode="numeric">
+                            <p id="memberIdErr" class="hidden error-message">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                Required & must be unique
+                            </p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Full Name *</label>
+                            <input type="text" id="name" class="input-f">
+                            <p id="nameErr" class="hidden error-message">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                Name required
+                            </p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Department/Class *</label>
+                            <input type="text" id="department" class="input-f">
+                            <p id="deptErr" class="hidden error-message">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                Department required
+                            </p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Phone Number *</label>
+                            <input type="tel" id="contact" class="input-f" placeholder="03XX-XXXXXXX or +92XXXXXXXXXX">
+                            <p id="contactErr" class="hidden error-message">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                Valid Pakistani number required (e.g., 03001234567, +923001234567)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="hideModal('memberModal')" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold hover:bg-sage-50 transition-colors" style="border:1.5px solid #c1dbc9; color:#326e4b">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-2xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#438860,#27573b)">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Modal - Positioned Higher -->
+    <div id="deleteModal" class="modal-overlay" style="display: none;">
+        <div class="modal-container" style="max-width: 28rem;">
+            <div class="modal-content text-center py-6">
+                <div class="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </div>
+                <h3 class="display text-xl font-semibold mb-2" style="color:#27573b">Delete Member</h3>
+                <p class="text-sm mb-6" style="color:#65a37d">Are you sure you want to delete <span id="deleteMemberName" class="font-bold" style="color:#326e4b"></span>?</p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="hideModal('deleteModal')" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold" style="border:1.5px solid #c1dbc9; color:#326e4b">Cancel</button>
+                    <button onclick="confirmDelete()" class="flex-1 py-2.5 rounded-2xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#e11d48,#9f1239)">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Modal - Positioned Higher -->
+    <div id="logoutModal" class="modal-overlay" style="display: none;">
+        <div class="modal-container" style="max-width: 28rem;">
+            <div class="modal-content text-center py-6">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background:#e0ede6">
+                    <svg class="w-8 h-8" style="color:#326e4b" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </div>
+                <h3 class="display text-xl font-semibold mb-2" style="color:#27573b">Confirm Logout</h3>
+                <p class="text-sm mb-6" style="color:#65a37d">Are you sure you want to log out?</p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="hideModal('logoutModal')" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold" style="border:1.5px solid #c1dbc9; color:#326e4b">Cancel</button>
+                    <button onclick="logout()" class="flex-1 py-2.5 rounded-2xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#e11d48,#9f1239)">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar functions
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const btn = document.getElementById('mobileMenuBtn');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+            
+            if (sidebar.classList.contains('open')) {
+                btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+            } else {
+                btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>';
+            }
+        }
+
+        function closeSidebar() {
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        }
+
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        });
+
+        // Dark mode
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+        function toggleDark() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // Modal functions - Fixed: Lock background scroll when modal is open
+        function lockBodyScroll() {
+            document.body.classList.add('modal-open');
+        }
+        
+        function unlockBodyScroll() {
+            document.body.classList.remove('modal-open');
+        }
+        
+        function hideModal(id) { 
+            document.getElementById(id).style.display = 'none'; 
+            unlockBodyScroll();
+        }
+        
+        function showModal(id) { 
+            document.getElementById(id).style.display = 'flex'; 
+            lockBodyScroll();
+        }
+        
+        function showLogoutModal() { 
+            showModal('logoutModal'); 
+        }
+        
+        function hideLogoutModal() { 
+            hideModal('logoutModal'); 
+        }
+        
+        function logout() { 
+            window.location.href = 'index.html'; 
+        }
+
+        // Close modal when clicking overlay
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    hideModal(this.id);
+                }
+            });
+        });
+
+        // Validation functions
+        function validatePakistaniPhone(phone) {
+            const cleanPhone = phone.replace(/[-\s]/g, '');
+            if (cleanPhone.length === 11 && cleanPhone.startsWith('03')) return true;
+            if (cleanPhone.length === 12 && cleanPhone.startsWith('923')) return true;
+            if (cleanPhone.length === 13 && cleanPhone.startsWith('+923')) return true;
+            return false;
+        }
+
+        let members = [], deleteId = null;
+
+        async function fetchMembers() {
+            try {
+                const response = await fetch('/api/members');
+                const result = await response.json();
+                members = result.data;
+                renderMembers(members);
+            } catch { showAlert('Failed to fetch members', 'error'); }
+        }
+
+        function filterMembers() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = members.filter(m => 
+                m.id.toString().includes(search) || 
+                m.name.toLowerCase().includes(search) || 
+                m.department.toLowerCase().includes(search) ||
+                (m.contact && m.contact.includes(search))
+            );
+            renderMembers(filtered);
+        }
+
+        function renderMembers(list) {
+            const tbody = document.getElementById('membersTable');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (!list.length) {
+                emptyState.classList.remove('hidden');
+                tbody.innerHTML = '';
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = list.map(m => 
+                `<tr class="hover:bg-sage-50/50 transition-colors">
+                    <td class="px-4 py-3 text-xs font-mono" style="color:#96c2a5">${m.id}</td>
+                    <td class="px-4 py-3 font-semibold text-sm" style="color:#1e4530">${m.name}</td>
+                    <td class="px-4 py-3 text-sm" style="color:#438860">${m.department}</td>
+                    <td class="px-4 py-3 text-sm" style="color:#65a37d">${m.contact}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-600">${m.issuedBooksCount || 0}</span></td>
+                    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="editMember(${m.id})" class="btn-edit">Edit</button>
+                        <button onclick="openDeleteModal(${m.id}, '${m.name.replace(/'/g, "\\'")}')" class="btn-del">Delete</button>
+                    </td>
+                </tr>`
+            ).join('');
+        }
+
+        function openAddMemberModal() {
+            document.getElementById('modalTitle').textContent = 'Add New Member';
+            document.getElementById('editIndex').value = '-1';
+            document.getElementById('memberForm').reset();
+            document.getElementById('memberId').disabled = false;
+            ['memberIdErr','nameErr','deptErr','contactErr'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            showModal('memberModal');
+        }
+
+        function editMember(id) {
+            const member = members.find(m => m.id == id);
+            if (!member) return;
+            document.getElementById('modalTitle').textContent = 'Edit Member';
+            document.getElementById('editIndex').value = id;
+            document.getElementById('memberId').value = member.id;
+            document.getElementById('memberId').disabled = true;
+            document.getElementById('name').value = member.name;
+            document.getElementById('department').value = member.department;
+            document.getElementById('contact').value = member.contact;
+            ['memberIdErr','nameErr','deptErr','contactErr'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            showModal('memberModal');
+        }
+
+        document.getElementById('memberForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editIndex').value;
+            const id = parseInt(document.getElementById('memberId').value);
+            const name = document.getElementById('name').value.trim();
+            const department = document.getElementById('department').value.trim();
+            const contact = document.getElementById('contact').value.trim();
+            
+            let isValid = true;
+            
+            ['memberIdErr','nameErr','deptErr','contactErr'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).previousElementSibling?.classList.remove('input-error');
+            });
+            
+            const isEditing = editId !== '-1';
+            
+            if (!id) { 
+                document.getElementById('memberIdErr').classList.remove('hidden'); 
+                document.getElementById('memberId').classList.add('input-error');
+                isValid = false; 
+            } else if (!isEditing && members.some(m => m.id === id)) { 
+                document.getElementById('memberIdErr').classList.remove('hidden'); 
+                document.getElementById('memberId').classList.add('input-error');
+                isValid = false; 
+            }
+            
+            if (!name) { 
+                document.getElementById('nameErr').classList.remove('hidden'); 
+                document.getElementById('name').classList.add('input-error');
+                isValid = false; 
+            }
+            
+            if (!department) { 
+                document.getElementById('deptErr').classList.remove('hidden'); 
+                document.getElementById('department').classList.add('input-error');
+                isValid = false; 
+            }
+            
+            if (!contact || !validatePakistaniPhone(contact)) { 
+                document.getElementById('contactErr').classList.remove('hidden'); 
+                document.getElementById('contact').classList.add('input-error');
+                isValid = false; 
+            }
+            
+            if (!isValid) return;
+            
+            try {
+                const response = await fetch(isEditing ? `/api/members/${editId}` : '/api/members', {
+                    method: isEditing ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, name, department, contact })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showAlert(result.message, 'success');
+                    await fetchMembers();
+                    hideModal('memberModal');
+                } else showAlert(result.message, 'error');
+            } catch { showAlert('Failed to save member', 'error'); }
+        });
+
+        function openDeleteModal(id, name) {
+            deleteId = id;
+            document.getElementById('deleteMemberName').textContent = `"${name}"`;
+            showModal('deleteModal');
+        }
+
+        async function confirmDelete() {
+            try {
+                const response = await fetch(`/api/members/${deleteId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showAlert(result.message, 'success');
+                    await fetchMembers();
+                } else showAlert(result.message, 'error');
+            } catch { showAlert('Failed to delete member', 'error'); }
+            hideModal('deleteModal');
+        }
+
+        function showAlert(msg, type) {
+            const alert = document.getElementById('alertBox');
+            alert.className = `px-5 py-3 rounded-2xl text-sm font-semibold fade-up ${type === 'success' ? 'bg-sage-100 text-sage-700 border border-sage-200' : 'bg-red-50 text-red-500 border border-red-200'}`;
+            alert.textContent = msg;
+            alert.classList.remove('hidden');
+            setTimeout(() => alert.classList.add('hidden'), 3000);
+        }
+
+        document.querySelectorAll('.input-f').forEach(input => {
+            input.addEventListener('input', function() {
+                this.classList.remove('input-error');
+                const errorId = this.id + 'Err';
+                const errorEl = document.getElementById(errorId);
+                if (errorEl) errorEl.classList.add('hidden');
+            });
+        });
+
+        fetchMembers();
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+1|Harry Potter|Salena|Fantasy|21 1
+2|Thousand Splendid Sun|Khaled Hosseini|Historical Fiction|14 1
+3|Kite Runner|Khaled Hosseini|Historical Fiction|0 0
+4|A Thousand Splendid Suns|Khaled Hosseini|Historical Fiction|5 1
+5|Lord Of The Rings Trilogy|J.R.R. Tolkien|Fiction|4 1
+6|Why Nations Fail: The Origins of Power, Prosperity, and Poverty|Daron Acemoglu|Economics|5 1
+7| Harry Potter and the Sorcerer's Stone|J.K. Rowling |4|2 1
+8|To Kill a Mockingbird|Harper Lee|Classic Drama|5 1

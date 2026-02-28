@@ -1,0 +1,2 @@
+addBook - id: 1, title: harry potter, qty: 10
+addMember - id: 1, name: Mahnoor

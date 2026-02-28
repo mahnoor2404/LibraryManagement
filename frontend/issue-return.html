@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Issue/Return — Haven Knowledge Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { display: ['Cormorant Garamond', 'serif'], body: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        sage: { 50: '#f2f7f4', 100: '#e0ede6', 200: '#c1dbc9', 300: '#96c2a5', 400: '#65a37d', 500: '#438860', 600: '#326e4b', 700: '#27573b', 800: '#1e4530', 900: '#162f21', 950: '#0d1e14' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Nunito', sans-serif; }
+        .display { font-family: 'Cormorant Garamond', serif; }
+        body { background: linear-gradient(160deg, #f2f7f4 0%, #e0ede6 40%, #f2f7f4 70%, #eaf2ed 100%); min-height: 100vh; }
+        .dark body { background: linear-gradient(160deg, #0d1e14 0%, #162f21 40%, #0d1e14 70%, #162f21 100%); }
+        .sidebar { background: #1e4530; border-right: 1px solid rgba(255,255,255,0.07); }
+        .dark .sidebar { background: #0d1e14; }
+        .card { background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.9); border-radius: 1.25rem; }
+        .dark .card { background: rgba(22,47,33,0.8); border-color: rgba(101,163,125,0.15); }
+        .input-f { width:100%; padding:0.7rem 1rem; border-radius:0.75rem; border:1.5px solid #c1dbc9; background:rgba(255,255,255,0.6); color:#1e4530; outline:none; transition:all .2s; font-size:16px; }
+        .input-f:focus { border-color:#438860; box-shadow:0 0 0 3px rgba(67,136,96,0.18); background:#fff; }
+        .dark .input-f { background:rgba(30,69,48,0.6); border-color:#27573b; color:#e0ede6; }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.4s ease forwards; }
+
+        .sidebar {
+            position: fixed; inset: 0; left: 0; width: 280px; z-index: 50;
+            transform: translateX(-100%); transition: transform 0.3s ease;
+            height: 100vh; overflow-y: auto;
+        }
+        @media (min-width: 1024px) {
+            .sidebar { transform: translateX(0) !important; width: 16rem; height: 100vh; overflow-y: auto; }
+            .main-wrap { margin-left: 16rem; }
+            .mobile-header { display: none !important; }
+            .mobile-fab { display: none !important; }
+            .sidebar-overlay { display: none !important; }
+        }
+        @media (max-width: 1023px) {
+            .sidebar.open { transform: translateX(0); }
+            .main-wrap { margin-left: 0; width: 100%; }
+            .desktop-header { display: none !important; }
+        }
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 45; }
+        .sidebar-overlay.active { display: block; }
+        .mobile-header {
+            background: rgba(242,247,244,0.95); backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(193,219,201,0.5); padding: 0.75rem 1rem;
+            position: sticky; top: 0; z-index: 40;
+            display: flex; align-items: center; justify-content: space-between; width: 100%;
+        }
+        .dark .mobile-header { background: rgba(13,30,20,0.95); }
+        .mobile-header-left { display: flex; align-items: center; gap: 0.75rem; flex: 1; }
+        .mobile-header-right { display: flex; align-items: center; gap: 0.5rem; }
+        .mobile-fab {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 100;
+            background: linear-gradient(135deg, #438860, #27573b); color: white;
+            width: 3.5rem; height: 3.5rem; border-radius: 9999px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(67,136,96,0.4); border: none; cursor: pointer;
+        }
+        .table-container {
+            overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            max-height: 400px; border-radius: 0.75rem; border: 1px solid rgba(193,219,201,0.2);
+        }
+        @media (max-width: 1023px) {
+            .table-container { max-height: 350px; }
+            .table-container table { min-width: 600px; }
+            main { padding-bottom: 6rem !important; }
+        }
+        .table-container { scrollbar-width: thin; scrollbar-color: #438860 #e0ede6; }
+        .table-container::-webkit-scrollbar { width: 8px; height: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #e0ede6; border-radius: 10px; }
+        .table-container::-webkit-scrollbar-thumb { background: #438860; border-radius: 10px; }
+        .table-container thead th {
+            position: sticky; top: 0; background: #e0ede6; z-index: 5;
+            padding: 0.75rem 1rem; border-bottom: 2px solid #c1dbc9;
+        }
+        .dark .table-container thead th { background: #1e4530; color: #e0ede6; border-bottom: 2px solid #326e4b; }
+        .forms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @media (max-width: 1023px) { .forms-grid { grid-template-columns: 1fr; gap: 1rem; } }
+        .btn-submit {
+            width: 100%; padding: 0.75rem; border-radius: 0.875rem; color: white;
+            font-weight: 700; font-size: 0.9375rem;
+            background: linear-gradient(135deg, #438860, #27573b); border: none; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(67,136,96,0.4); }
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 640px) { input, select, textarea { font-size: 0.875rem !important; } }
+        .table-container tbody tr:hover { background: rgba(224,237,230,0.3); transition: background 0.2s; }
+        .dark .table-container tbody tr:hover { background: rgba(30,69,48,0.3); }
+        .input-error { border-color: #e11d48 !important; background-color: #fff1f2 !important; }
+        .error-message { color: #e11d48; font-size: 0.75rem; margin-top: 0.25rem; display: flex; align-items: center; gap: 0.25rem; }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+        .modal-container { background: white; width: 100%; max-width: 28rem; border-radius: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border: 1.5px solid rgba(193,219,201,0.6); animation: fadeScale 0.3s ease; }
+        .dark .modal-container { background: #162f21; }
+        @keyframes fadeScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(193,219,201,0.3); display: flex; align-items: center; justify-content: space-between; }
+        .modal-content { padding: 1.5rem; }
+        .modal-footer { padding: 1.25rem 1.5rem; border-top: 1px solid rgba(193,219,201,0.3); display: flex; gap: 0.75rem; }
+        .modal-close { width: 2rem; height: 2rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: #f2f7f4; color: #65a37d; border: none; cursor: pointer; transition: all 0.2s; }
+        .modal-close:hover { background: #e0ede6; transform: scale(1.1); }
+    </style>
+</head>
+<body>
+    <!-- Mobile FAB -->
+    <button class="mobile-fab" onclick="toggleSidebar()" id="mobileMenuBtn">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <div class="mobile-header-left">
+            <button onclick="toggleSidebar()" class="w-10 h-10 rounded-full flex items-center justify-center" style="background:rgba(67,136,96,0.15);">
+                <svg class="w-5 h-5" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <h1 class="display text-xl font-semibold truncate" style="color:#27573b">Issue / Return</h1>
+        </div>
+        <div class="mobile-header-right">
+            <button onclick="toggleDark()" class="theme-toggle">
+                <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="px-6 py-6 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-md flex-shrink-0" style="background:linear-gradient(135deg,#438860,#27573b)">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <div><p class="display text-base font-semibold text-white">Haven Knowledge</p><p class="text-xs" style="color:#96c2a5">Library</p></div>
+                </div>
+            </div>
+            <nav class="px-4 py-5 space-y-1">
+                <a href="dashboard.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+                <a href="books.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Books
+                </a>
+                <a href="members.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Members
+                </a>
+                <a href="issue-return.html" onclick="closeSidebar()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-md" style="background:#438860">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    Issue/Return
+                </a>
+            </nav>
+            <div class="px-4 py-4 border-t border-white/10 absolute bottom-0 w-full">
+                <button onclick="showLogoutModal()" class="flex items-center gap-2 w-full px-4 py-2.5 rounded-2xl text-sm font-medium hover:bg-white/10 hover:text-white transition-all" style="color:#96c2a5">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrap flex-1 min-h-screen">
+            <!-- Desktop Header -->
+            <header class="desktop-header sticky top-0 z-20 px-8 py-4 flex items-center justify-between" style="background:rgba(242,247,244,0.85); backdrop-filter:blur(16px); border-bottom:1px solid rgba(193,219,201,0.5);">
+                <h1 class="display text-2xl font-semibold" style="color:#27573b">Issue / Return Books</h1>
+                <button onclick="toggleDark()" class="w-9 h-9 rounded-full flex items-center justify-center shadow-sm hover:scale-110 transition-all" style="background:rgba(67,136,96,0.15)">
+                    <svg class="w-4 h-4 hidden dark:block" style="color:#65a37d" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <svg class="w-4 h-4 block dark:hidden" style="color:#438860" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+            </header>
+
+            <main class="p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8">
+                <div id="alertBox" class="hidden mb-5 px-5 py-3 rounded-2xl text-sm font-semibold fade-up"></div>
+
+                <!-- Issue & Return forms -->
+                <div class="forms-grid">
+                    <!-- Issue -->
+                    <div class="card p-4 sm:p-6 fade-up">
+                        <h3 class="display text-lg font-semibold mb-4" style="color:#326e4b">📤 Issue Book</h3>
+                        <form id="issueForm" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Member ID *</label>
+                                <input type="number" id="issueMemberId" class="input-f" inputmode="numeric" placeholder="e.g. 1001" required>
+                                <p id="issueMemberIdErr" class="hidden error-message">⚠ Member ID is required</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Book ID *</label>
+                                <input type="number" id="issueBookId" class="input-f" inputmode="numeric" placeholder="e.g. 101" required>
+                                <p id="issueBookIdErr" class="hidden error-message">⚠ Book ID is required</p>
+                            </div>
+                            <button type="submit" class="btn-submit">Issue Book</button>
+                        </form>
+                    </div>
+
+                    <!-- Return -->
+                    <div class="card p-4 sm:p-6 fade-up">
+                        <h3 class="display text-lg font-semibold mb-4" style="color:#326e4b">📥 Return Book</h3>
+                        <form id="returnForm" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Member ID *</label>
+                                <input type="number" id="returnMemberId" class="input-f" inputmode="numeric" placeholder="e.g. 1001" required>
+                                <p id="returnMemberIdErr" class="hidden error-message">⚠ Member ID is required</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1.5 uppercase" style="color:#65a37d">Book ID *</label>
+                                <input type="number" id="returnBookId" class="input-f" inputmode="numeric" placeholder="e.g. 101" required>
+                                <p id="returnBookIdErr" class="hidden error-message">⚠ Book ID is required</p>
+                            </div>
+                            <button type="submit" class="btn-submit">Return Book</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Active Issues Table -->
+                <div class="card p-4 sm:p-6 mt-5 fade-up">
+                    <h3 class="display text-lg font-semibold mb-4" style="color:#326e4b">📋 Currently Issued Books</h3>
+                    <div class="table-container">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-xs font-bold uppercase" style="color:#65a37d">
+                                    <th class="px-4 py-3">Member ID</th>
+                                    <th class="px-4 py-3">Member Name</th>
+                                    <th class="px-4 py-3">Book ID</th>
+                                    <th class="px-4 py-3">Book Title</th>
+                                    <th class="px-4 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="issuesTable" style="color:#27573b"></tbody>
+                        </table>
+                    </div>
+                    <div id="tableRowCount" class="text-xs text-right mt-2" style="color:#96c2a5"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div id="logoutModal" class="modal-overlay" style="display:none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="display text-xl font-semibold" style="color:#326e4b">Confirm Logout</h3>
+                <button onclick="hideLogoutModal()" class="modal-close">✕</button>
+            </div>
+            <div class="modal-content text-center py-4">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background:#e0ede6">
+                    <svg class="w-8 h-8" style="color:#326e4b" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </div>
+                <p class="text-sm mb-4" style="color:#65a37d">Are you sure you want to log out?</p>
+            </div>
+            <div class="modal-footer">
+                <button onclick="hideLogoutModal()" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold" style="border:1.5px solid #c1dbc9; color:#326e4b">Cancel</button>
+                <button onclick="logout()" class="flex-1 py-2.5 rounded-2xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#e11d48,#9f1239)">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── Sidebar ──────────────────────────────────────────────
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const btn     = document.getElementById('mobileMenuBtn');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+            btn.innerHTML = sidebar.classList.contains('open')
+                ? '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'
+                : '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>';
+        }
+        function closeSidebar() {
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        }
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            }
+        });
+
+        // ── Dark mode ────────────────────────────────────────────
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+        function toggleDark() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // ── Modals ───────────────────────────────────────────────
+        function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function hideModal(id) { document.getElementById(id).style.display = 'none'; }
+        function showLogoutModal()       { showModal('logoutModal'); }
+        function hideLogoutModal()       { hideModal('logoutModal'); }
+        function logout() { window.location.href = 'index.html'; }
+
+        document.querySelectorAll('.modal-overlay').forEach(el => {
+            el.addEventListener('click', function(e) {
+                if (e.target === this) hideModal(this.id);
+            });
+        });
+
+        // ── State ────────────────────────────────────────────────
+        let books = [], members = [], issues = [];
+
+        // ── Fetch books & members ────────────────────────────────
+        async function fetchData() {
+            try {
+                const [bRes, mRes] = await Promise.all([
+                    fetch('/api/books'),
+                    fetch('/api/members')
+                ]);
+                books = (await bRes.json()).data || [];
+                members = (await mRes.json()).data || [];
+            } catch (e) {
+                console.error('fetchData error:', e);
+                showAlert('Failed to load books/members data', 'error');
+            }
+        }
+
+        // ── Fetch & render active issues ─────────────────────────
+        async function loadIssues() {
+            try {
+                const res = await fetch('/api/issues');
+                const result = await res.json();
+                issues = result.data || [];
+                renderIssues(issues);
+            } catch (e) {
+                console.error('loadIssues error:', e);
+                showAlert('Failed to load issues', 'error');
+            }
+        }
+
+        function renderIssues(issuesList) {
+            const tbody = document.getElementById('issuesTable');
+            const rowCount = document.getElementById('tableRowCount');
+            const active = issuesList.filter(i => !i.returned);
+
+            if (!active.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center italic" style="color:#96c2a5">No active issues</td></tr>';
+                if (rowCount) rowCount.textContent = '';
+                return;
+            }
+
+            tbody.innerHTML = active.map(issue => {
+                return `<tr class="border-t transition-colors" style="border-color:rgba(193,219,201,0.3)">
+                    <td class="px-4 py-3 text-xs sm:text-sm">${issue.memberId}</td>
+                    <td class="px-4 py-3 text-xs sm:text-sm font-medium">${issue.memberName}</td>
+                    <td class="px-4 py-3 text-xs sm:text-sm">${issue.bookId}</td>
+                    <td class="px-4 py-3 text-xs sm:text-sm" style="color:#438860">${issue.bookTitle}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">Issued</span></td>
+                </tr>`;
+            }).join('');
+
+            if (rowCount)
+                rowCount.textContent = `Showing ${active.length} active issue${active.length !== 1 ? 's' : ''}`;
+        }
+
+        // ── Issue form ───────────────────────────────────────────
+        document.getElementById('issueForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            // Clear errors
+            ['issueMemberIdErr', 'issueBookIdErr'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            const memberId = parseInt(document.getElementById('issueMemberId').value);
+            const bookId = parseInt(document.getElementById('issueBookId').value);
+            let isValid = true;
+
+            if (!memberId) {
+                document.getElementById('issueMemberIdErr').classList.remove('hidden');
+                isValid = false;
+            }
+            if (!bookId) {
+                document.getElementById('issueBookIdErr').classList.remove('hidden');
+                isValid = false;
+            }
+            if (!isValid) return;
+
+            const member = members.find(m => m.id === memberId);
+            const book = books.find(b => b.id === bookId);
+
+            if (!member) { showAlert('Member not found', 'error'); return; }
+            if (!book) { showAlert('Book not found', 'error'); return; }
+            if (book.quantity <= 0) { showAlert('Book is not available (quantity 0)', 'error'); return; }
+
+            // Check if already issued
+            const alreadyIssued = issues.some(i => i.memberId === memberId && i.bookId === bookId && !i.returned);
+            if (alreadyIssued) {
+                showAlert('This book is already issued to this member', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/issue', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        memberId,
+                        memberName: member.name,
+                        bookId,
+                        bookTitle: book.title
+                    })
+                });
+                const result = await res.json();
+                if (result.status === 'success') {
+                    showAlert(`✅ Book issued successfully to ${member.name}`, 'success');
+                    document.getElementById('issueForm').reset();
+                    await fetchData();
+                    await loadIssues();
+                } else {
+                    showAlert(result.message || 'Failed to issue book', 'error');
+                }
+            } catch (err) {
+                console.error('Issue error:', err);
+                showAlert('Failed to issue book', 'error');
+            }
+        });
+
+        // ── Return form ──────────────────────────────────────────
+        document.getElementById('returnForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            ['returnMemberIdErr', 'returnBookIdErr'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            const memberId = parseInt(document.getElementById('returnMemberId').value);
+            const bookId = parseInt(document.getElementById('returnBookId').value);
+            let isValid = true;
+
+            if (!memberId) {
+                document.getElementById('returnMemberIdErr').classList.remove('hidden');
+                isValid = false;
+            }
+            if (!bookId) {
+                document.getElementById('returnBookIdErr').classList.remove('hidden');
+                isValid = false;
+            }
+            if (!isValid) return;
+
+            try {
+                const res = await fetch('/api/return', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ memberId, bookId })
+                });
+                const result = await res.json();
+                if (result.status === 'success') {
+                    showAlert(`✅ Book returned successfully`, 'success');
+                    document.getElementById('returnForm').reset();
+                    await fetchData();
+                    await loadIssues();
+                } else {
+                    showAlert(result.message || 'No active issue found for this member and book', 'error');
+                }
+            } catch (err) {
+                console.error('Return error:', err);
+                showAlert('Failed to return book', 'error');
+            }
+        });
+
+        // ── Helper ──────────────────────────────────────────────
+        function showAlert(msg, type) {
+            const alert = document.getElementById('alertBox');
+            alert.className = `px-5 py-3 rounded-2xl text-sm font-semibold fade-up ${
+                type === 'success'
+                    ? 'bg-green-100 text-green-800 border border-green-200'
+                    : 'bg-red-50 text-red-600 border border-red-200'
+            }`;
+            alert.textContent = msg;
+            alert.classList.remove('hidden');
+            setTimeout(() => alert.classList.add('hidden'), 4000);
+        }
+
+        // ── Boot ─────────────────────────────────────────────────
+        fetchData();
+        loadIssues();
+    </script>
+</body>
+</html>
