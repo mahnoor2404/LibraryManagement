@@ -116,19 +116,20 @@
         /* Stats grid responsive */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(3, 1fr);
             gap: 1rem;
         }
         
         @media (max-width: 1023px) {
             .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(3, 1fr);
                 gap: 0.75rem;
             }
         }
         
         @media (max-width: 639px) {
             .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
                 gap: 0.5rem;
             }
             .stat-icon {
@@ -232,7 +233,7 @@
             </header>
 
             <main class="p-4 sm:p-6 lg:p-8 space-y-5 pb-24 lg:pb-8">
-                <!-- Stats -->
+                <!-- Stats - 3 cards instead of 4 -->
                 <div class="stats-grid fade-up">
                     <div class="card p-4 flex items-center gap-3">
                         <div class="stat-icon" style="background:linear-gradient(135deg,#e0ede6,#c1dbc9)">
@@ -259,15 +260,6 @@
                         <div class="min-w-0">
                             <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statIssued">0</p>
                             <p class="text-xs" style="color:#65a37d">Books Issued</p>
-                        </div>
-                    </div>
-                    <div class="card p-4 flex items-center gap-3">
-                        <div class="stat-icon" style="background:linear-gradient(135deg,#ffedd5,#fed7aa)">
-                            <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-lg sm:text-xl font-bold" style="color:#1e4530" id="statOverdue">0</p>
-                            <p class="text-xs" style="color:#65a37d">Overdue</p>
                         </div>
                     </div>
                 </div>
@@ -375,7 +367,6 @@
                 document.getElementById('statBooks').textContent = books.data.length;
                 document.getElementById('statMembers').textContent = members.data.length;
                 document.getElementById('statIssued').textContent = activeIssues.length;
-                document.getElementById('statOverdue').textContent = '0';
 
                 const tbody = document.getElementById('recentTable');
                 if (!activeIssues.length) {
